@@ -82,7 +82,15 @@ def main() -> int:
             os.makedirs(os.path.dirname(candidate), exist_ok=True)
             with open(candidate, "w", encoding="utf-8", newline="") as handle:
                 handle.write(LINE)
-            os.chmod(candidate, 0o644)
+            # Permissions are best-effort, not part of the write: a
+            # chmod failure (e.g. EPERM on a file owned by another
+            # uid in the sandbox) must not discard an entry that was
+            # already written correctly, so it never triggers the
+            # fallback to the next candidate.
+            try:
+                os.chmod(candidate, 0o644)
+            except OSError:
+                pass
             path = candidate
             break
         except OSError as exc:
